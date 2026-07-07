@@ -1,57 +1,92 @@
 # Changelog
 
-All notable changes to this project are documented here. The format follows
+All notable changes to this project are documented here, newest first. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-The architectural rationale behind these changes lives in [`docs/DECISIONS.md`](docs/DECISIONS.md)
-(an ADR log); this file is the chronological summary.
+Each `0.0.x` tag marks a development milestone during Phase 1; **0.1.0** is Phase 1 shipped and
+deployed. The architectural rationale behind these changes lives in
+[`docs/DECISIONS.md`](docs/DECISIONS.md) (an ADR log); this file is the chronological summary.
 
-## [0.1.0] - 2026-07-07
+## [0.1.0] - 2026-07-07 — Phase 1 shipped + live demo
 
-First tagged milestone: **Phase 1 — on-device fingerspelling A–Z**, now deployed live at
-[asl-translator-rosy.vercel.app](https://asl-translator-rosy.vercel.app/).
+Phase 1 (on-device fingerspelling A–Z) packaged and made public.
 
 ### Added
-- **In-browser hand tracking** via `@mediapipe/tasks-vision` `HandLandmarker` (GPU delegate,
-  CPU fallback), wrapped in a browser-only engine (ADR-003).
-- **Trained static-letter classifier** — a 2-layer MLP trained from scratch on the Kaggle ASL
-  Alphabet dataset (**98% test accuracy**), exported to ONNX and run in the browser via
-  `onnxruntime-web` (WASM EP) (ADR-004). Wrist-relative, scale-invariant, left-hand-mirrored
-  feature normalization shared between the Python trainer and the browser (`normalize.ts`).
-- **Online data augmentation** in training (random 3D rotation ±15°, scale ±10%, per-landmark
-  Gaussian noise) for cross-signer robustness (ADR-008).
-- **Heuristic detector for the two motion letters J and Z** — hand-shape + landmark trajectory
+- **Live demo** on Vercel (free Hobby tier, auto-deploy on push):
+  [asl-translator-rosy.vercel.app](https://asl-translator-rosy.vercel.app/).
+- A live-demo badge/callout in the README and a **Related projects** section cross-linking
+  [FingerCounter](https://github.com/pedromussi1/FingerCounter) and
+  [VolumeCV](https://github.com/pedromussi1/VolumeCV).
+- This `CHANGELOG.md`, reconstructed from the real commit history + the ADR log.
+
+## [0.0.4] - 2026-05-04 — Motion suppression, fingerspelling-focused
+
+Made the static and motion letters coexist cleanly, and narrowed Phase 1 to fingerspelling.
+
+### Added
+- **`MotionMonitor`** — suppresses static-letter commits while the hand is in motion, so an `I`
+  can't sneak through ahead of a `J` (ADR-012). Later tightened to be "surgical" (only around
+  genuine motion) so normal letters still commit promptly.
+
+### Changed
+- Lowered the static-letter confidence threshold so real letters commit reliably without
+  triggering false J/Z, and removed the debug scores HUD.
+
+### Removed
+- **Face landmarks** and the signs **YES / HELLO / THANK YOU** — dropped as unreliable in
+  practice; Phase 1 is now fingerspelling-focused (A–Z plus the motion letters J and Z) (ADR-007).
+
+## [0.0.3] - 2026-04-30 — Motion letters (J, Z) + dynamic-sign experiments
+
+Added the two letters that require motion, which a static classifier can't capture.
+
+### Added
+- **Heuristic detector for the motion letters J and Z** — hand-shape + landmark-trajectory
   matching, deliberately chosen over an LSTM to ship faster and avoid a self-recording UX
   (ADR-006, ADR-011).
-- **`MotionMonitor`** — suppresses static-letter commits while the hand is in motion so an `I`
-  can't sneak through ahead of a `J` (ADR-012).
+- A live debug HUD showing motion state and matcher scores.
+
+### Experimental (added here, later reverted in 0.0.4)
+- Face landmarks anchoring **YES / HELLO / THANK YOU** to head position. Tried, measured, and
+  removed as unreliable (ADR-007).
+
+## [0.0.2] - 2026-04-29 — Trained classifier: fingerspelling A–Z end-to-end
+
+The core recognition pipeline: a real trained model driving letters → words → speech.
+
+### Added
+- **Trained static-letter classifier** — a 2-layer MLP trained from scratch on the Kaggle ASL
+  Alphabet dataset (**98% test accuracy**), exported to ONNX and run in-browser via
+  `onnxruntime-web` (WASM EP) (ADR-004).
+- **Wrist-relative, scale-invariant, left-hand-mirrored feature normalization** (`normalize.ts`),
+  shared verbatim between the browser and the Python trainer.
+- **Online data augmentation** in training — random 3D rotation ±15°, scale ±10%, per-landmark
+  Gaussian noise — for cross-signer robustness (ADR-008).
 - **5-frame temporal `PredictionSmoother`** between the classifier and the word buffer to drop
   single-frame flicker (ADR-010).
 - **Word-buffer state machine** — letters → words with a 200 ms release threshold for repeated
   letters (HELLO, BOOK).
-- **Web Speech API TTS** behind a pluggable `TTSProvider` interface, with barge-in.
-- **Python training pipeline** (`training/`): `synthetic_warmup.py` (stub ONNX to wire the
-  pipeline early), `extract_landmarks.py` (MediaPipe over the dataset → `landmarks.npz`),
-  `train_alphabet.py` (augmented MLP → self-contained ONNX).
-- **36 Vitest unit tests** across normalize / smoother / motionMonitor / dynamicDetector /
-  wordBuffer, plus an ADR decision log.
-- **Live demo** on Vercel (free Hobby tier, auto-deploy on push) + gesture-family cross-links
-  to [FingerCounter](https://github.com/pedromussi1/FingerCounter) and
-  [VolumeCV](https://github.com/pedromussi1/VolumeCV).
+- **Python training pipeline** (`training/`): `synthetic_warmup.py`, `extract_landmarks.py`,
+  `train_alphabet.py`.
 
-### Changed
-- Tightened motion suppression to be "surgical" (only around genuine motion) and lowered the
-  static-letter confidence threshold so real letters commit without false J/Z triggers.
+### Removed
+- **Personal per-user calibration** (a nearest-prototype classifier, then a manual grid UI) —
+  added and reverted the same day; a more diverse training set beat per-user fine-tuning (ADR-009).
 
-### Removed / reverted (tried, measured, and pulled — kept in git history)
-- **Personal per-user calibration** (nearest-prototype classifier, then a manual grid UI) —
-  reverted; a more diverse training set beat per-user fine-tuning (ADR-009).
-- **Face landmarks** anchoring the signs YES / HELLO / THANK YOU — added, then dropped as
-  unreliable in practice; Phase 1 is now fingerspelling-focused (ADR-007).
+## [0.0.1] - 2026-04-29 — Foundation: camera + hand tracking + TTS scaffold
 
-### Notes
-- All inference is on-device; no camera frames leave the browser. Privacy is a product feature,
-  not a footnote.
-- This is a personal learning project; see the README's phased roadmap for Phases 2–3
-  (vocabulary signs, desktop/mobile wrappers, continuous ASL).
+The skeleton everything else plugs into.
+
+### Added
+- Next.js (App Router) + TypeScript + Tailwind scaffold with independent `recognition`, `tts`,
+  and `camera` modules (ADR-001, ADR-002).
+- **Camera capture** via `getUserMedia` with a brightness check.
+- **In-browser hand tracking** — a wrapper around `@mediapipe/tasks-vision` `HandLandmarker`
+  (GPU delegate, CPU fallback) plus a canvas landmark overlay (ADR-003).
+- **Web Speech API TTS** behind a pluggable `TTSProvider` interface (with barge-in).
+
+---
+
+_Testing note: the recognition logic (normalize / smoother / motionMonitor / dynamicDetector /
+wordBuffer) is covered by 36 Vitest unit tests throughout._
