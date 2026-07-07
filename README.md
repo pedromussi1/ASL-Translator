@@ -2,6 +2,10 @@
 
 A real-time American Sign Language → text + speech translator that runs **entirely in your browser**. No frames ever leave your device.
 
+[![Live demo](https://img.shields.io/badge/Live%20demo-asl--translator.vercel.app-black?logo=vercel)](https://asl-translator-rosy.vercel.app/)
+
+**▶ Try it live: [asl-translator-rosy.vercel.app](https://asl-translator-rosy.vercel.app/)** — grant camera access and fingerspell. Everything (hand tracking + classification) runs on-device; the first load fetches the MediaPipe model once, then it's cached.
+
 > **Status:** Phase 1 in progress. Personal learning project.
 
 ## What works today
@@ -103,6 +107,15 @@ The big design decisions and their rationale live in [`docs/DECISIONS.md`](docs/
 - **Personal calibration was tried and reverted** — kept in git history; the better lever turned out to be a more diverse dataset rather than per-user fine-tuning ([ADR-009](docs/DECISIONS.md)).
 - **Motion suppression** prevents an `I` from committing as a letter while the user is mid-J ([ADR-012](docs/DECISIONS.md)).
 - **Pluggable TTS interface** so Phase 2 can drop in cloud TTS without refactors.
+
+## Related projects
+
+Part of a small family of hand-gesture / MediaPipe projects:
+
+- **[FingerCounter](https://github.com/pedromussi1/FingerCounter)** — counts raised fingers from webcam hand landmarks (Python + MediaPipe).
+- **[VolumeCV](https://github.com/pedromussi1/VolumeCV)** — cross-platform system-volume control by pinching thumb + index (Python + MediaPipe).
+
+This repo is the most advanced of the three: a trained on-device classifier, motion-letter handling, and a browser app rather than a desktop script.
 
 ## Acknowledgements
 
